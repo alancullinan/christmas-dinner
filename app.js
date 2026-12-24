@@ -7,6 +7,9 @@
   const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const day = (t) => (new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString('en-GB', { weekday: 'short' }) + ' ');
 
+  const PICS = { turkey: '🦃', ham: '🍖', roasties: '🥔', roots: '🥕', stuffing: '🌿', croquettes: '🥔', mash: '🥣', sprouts: '🥬', gravy: '🫙', table: '🍽️', pudding: '🍮', serve: '🎄' };
+  const pic = (id) => `<span aria-hidden="true">${PICS[id] || '⭐'}</span>`;
+
   let state = load();
   let view = 'now';
   let signature = '';
@@ -176,24 +179,25 @@
   /* ---------- views ---------- */
   function nowView(items, todo, now) {
     const hero = todo[0];
-    if (!hero) return '<div class="now"><div class="hero"><h1>All done. Happy Christmas!</h1></div></div>';
+    if (!hero) return '<div class="now"><div class="hero"><div class="pic">🎄🎅🎁</div><h1>All done. Happy Christmas!</h1></div></div>';
     const due = hero.due <= now;
     const late = S.lateness(state, items, now);
     const cook = S.cooking(items);
     const next = todo.slice(1, 8);
     return `<div class="now"><div class="hero ${due ? 'due' : ''}">
       <div class="when">${due ? 'Do this now. It was due at ' : 'Next job, at '}${day(hero.due)}${hm(hero.due)}</div>
+      <div class="pic">${pic(hero.dishId)}</div>
       <h1>${esc(hero.label)}</h1>
       <div class="count" data-until="${hero.due}"></div>
       <div class="note">${esc(hero.note || '')}</div>
       <div class="actions"><button class="primary" data-act="done" data-id="${hero.id}">Done</button><button data-act="snooze" data-id="${hero.id}">+5 min</button></div>
     </div><div class="side">
       ${late ? `<div class="late"><span>${esc(late.dish)} is running about ${late.minutes} min behind.</span><button data-act="delay" data-min="${late.minutes}">Move dinner to ${hm(state.serveAt + late.minutes * S.MIN)}</button></div>` : ''}
-      ${cook.length ? `<section><h2>On the go</h2>${cook.map((i) => `<div class="cook"><div><span>${esc(i.label)}</span><span class="num" data-until="${i.due}"></span></div><progress data-from="${i.prev.doneAt}" data-to="${i.due}" max="1"></progress></div>`).join('')}</section>` : ''}
+      ${cook.length ? `<section><h2>On the go</h2>${cook.map((i) => `<div class="cook"><div><span>${pic(i.dishId)} ${esc(i.label)}</span><span class="num" data-until="${i.due}"></span></div><progress data-from="${i.prev.doneAt}" data-to="${i.due}" max="1"></progress></div>`).join('')}</section>` : ''}
       ${next.length ? `<section><h2>Coming up</h2>${next.map((i) => row(i, now)).join('')}</section>` : ''}
     </div></div>`;
   }
-  const row = (i, now) => `<div class="row ${i.due <= now ? 'over' : ''}"><span class="t">${hm(i.due)}</span><span class="l">${esc(i.label)}</span><span class="c" data-until="${i.due}"></span><button data-act="done" data-id="${i.id}" aria-label="Done: ${esc(i.label)}">Done</button></div>`;
+  const row = (i, now) => `<div class="row ${i.due <= now ? 'over' : ''}"><span class="t">${hm(i.due)}</span><span class="l">${pic(i.dishId)} ${esc(i.label)}</span><span class="c" data-until="${i.due}"></span><button data-act="done" data-id="${i.id}" aria-label="Done: ${esc(i.label)}">Done</button></div>`;
 
   function planView(items, now) {
     return `<div class="page">${items.map((i) => i.doneAt
@@ -211,7 +215,7 @@
       <section><h2>Dishes</h2>${state.dishes.map(dishView).join('')}</section>
       <section><h2>Add a dish</h2><div class="field"><input id="newName" type="text" placeholder="Red cabbage" aria-label="Dish name"><input id="newMins" type="number" min="1" placeholder="Minutes" aria-label="Minutes to cook"><button data-act="add">Add dish</button></div></section>
       <section class="field"><button data-act="clear">Clear ticks</button><button data-act="reset">Start again from scratch</button></section>
-      <p class="hint">Version 4. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
+      <p class="hint">Version 5. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
   }
   function dishView(d) {
     const extra = d.id === 'turkey'
@@ -219,7 +223,7 @@
       : d.id === 'ham'
         ? `<div class="field"><label>Simmering time (min) <input type="number" min="1" data-set="cook" data-id="ham" value="${d.cook}"></label></div><p class="hint">3 hrs 10 mins, from the packet. Changing this resets the ham times below.</p>` : '';
     return `<div class="dishwrap">${d.fixed ? '' : `<input type="checkbox" data-set="on" data-id="${d.id}" ${d.on ? 'checked' : ''} aria-label="Include ${esc(d.name)}">`}
-      <details data-dish="${d.id}" ${openDish === d.id ? 'open' : ''}><summary>${esc(d.name)}</summary>${extra}
+      <details data-dish="${d.id}" ${openDish === d.id ? 'open' : ''}><summary>${pic(d.id)} ${esc(d.name)}</summary>${extra}
       ${d.steps.map((s) => `<div class="edit"><input type="time" data-set="time" data-id="${s.id}" data-dish="${d.id}" value="${hm(state.serveAt - s.before * S.MIN)}" aria-label="Time: ${esc(s.label)}" ${d.fixed ? 'disabled' : ''}><input type="text" data-set="label" data-id="${s.id}" value="${esc(s.label)}" aria-label="Step name"></div>`).join('')}
       ${d.custom ? `<button class="custom-rm" data-act="remove" data-id="${d.id}">Remove dish</button>` : ''}</details></div>`;
   }
@@ -257,6 +261,12 @@
     alerts(items.filter((i) => !i.doneAt), now);
     const editing = main.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
     if (!editing && sig(items, now) !== signature) render(); else paint(now);
+  }
+
+  for (let i = 0; i < 36; i++) {
+    const f = document.createElement('i'), size = 2 + Math.random() * 5, secs = 12 + Math.random() * 16;
+    f.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;opacity:${0.25 + Math.random() * 0.5};animation-duration:${secs}s;animation-delay:${-Math.random() * secs}s`;
+    $('snow').append(f);
   }
 
   render();

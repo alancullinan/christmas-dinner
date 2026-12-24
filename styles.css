@@ -80,8 +80,32 @@ section { margin-bottom: 30px; }
 #toast.on { display: flex; }
 #toast button { background: #16251f; color: var(--text); border: 0; }
 
+/* ---------- Christmas dressing: decorative only, always behind the content ---------- */
+#app { position: relative; background: radial-gradient(120% 80% at 50% 0, #17483a, var(--bg) 70%); isolation: isolate; }
+#app::after { content: ""; position: absolute; inset: auto 0 0; height: 200px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 130Q300 60 620 125T1200 90V220H0Z' fill='%2317443a'/%3E%3Cpath d='M70 38L86 79H54ZM70 60L94 101H46ZM70 81L102 123H38Z' fill='%23123a30'/%3E%3Cpath d='M130 56L142 85H118ZM130 71L147 101H113ZM130 87L153 116H107Z' fill='%23123a30'/%3E%3Cpath d='M330 28L344 65H316ZM330 47L352 84H308ZM330 66L359 103H301Z' fill='%23123a30'/%3E%3Cpath d='M520 62L531 90H509ZM520 76L536 104H504ZM520 91L542 118H498Z' fill='%23123a30'/%3E%3Cpath d='M760 36L777 80H743ZM760 59L786 103H734ZM760 82L795 126H725Z' fill='%23123a30'/%3E%3Cpath d='M830 64L842 94H818ZM830 80L848 110H812ZM830 96L854 126H806Z' fill='%23123a30'/%3E%3Cpath d='M1050 28L1065 67H1035ZM1050 48L1073 87H1027ZM1050 68L1080 107H1020Z' fill='%23123a30'/%3E%3Cpath d='M1130 48L1141 76H1119ZM1130 62L1146 90H1114ZM1130 77L1152 104H1108Z' fill='%23123a30'/%3E%3Cpath d='M0 180Q260 120 560 172T1200 150V220H0Z' fill='%23235a4c'/%3E%3C/svg%3E") bottom / cover no-repeat; opacity: .55; z-index: -2; }
+header { background: #0a231b; }
+.lights { position: relative; height: 34px; margin-bottom: -10px; flex: none; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='34'%3E%3Cpath d='M0 3Q44 17 88 3Q132 17 176 3' fill='none' stroke='%233f6b59' stroke-width='2'/%3E%3Ccircle cx='22' cy='18' r='10' fill='%23ff5a4d' opacity='.22'/%3E%3Crect x='19' y='7' width='6' height='5' rx='1' fill='%233f6b59'/%3E%3Cpath d='M17 16a5 5 0 0 1 10 0q0 6-5 10q-5-4-5-10z' fill='%23ff5a4d'/%3E%3Ccircle cx='110' cy='18' r='10' fill='%235fb8ff' opacity='.22'/%3E%3Crect x='107' y='7' width='6' height='5' rx='1' fill='%233f6b59'/%3E%3Cpath d='M105 16a5 5 0 0 1 10 0q0 6-5 10q-5-4-5-10z' fill='%235fb8ff'/%3E%3C/svg%3E") center top repeat-x; }
+.lights::after { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='34'%3E%3Ccircle cx='66' cy='18' r='10' fill='%23ffd166' opacity='.22'/%3E%3Crect x='63' y='7' width='6' height='5' rx='1' fill='%233f6b59'/%3E%3Cpath d='M61 16a5 5 0 0 1 10 0q0 6-5 10q-5-4-5-10z' fill='%23ffd166'/%3E%3Ccircle cx='154' cy='18' r='10' fill='%236fdc8c' opacity='.22'/%3E%3Crect x='151' y='7' width='6' height='5' rx='1' fill='%233f6b59'/%3E%3Cpath d='M149 16a5 5 0 0 1 10 0q0 6-5 10q-5-4-5-10z' fill='%236fdc8c'/%3E%3C/svg%3E") center top repeat-x; animation: twinkle 3.6s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .35; } }
+#snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+#snow i { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: fall linear infinite; }
+@keyframes fall { to { transform: translate3d(40px, 105vh, 0); } }
+.hero { position: relative; border: 2px solid var(--gold); box-shadow: inset 0 0 0 6px var(--panel), inset 0 0 0 7px rgba(240, 189, 85, .4); }
+.hero.due { border-color: #fff; box-shadow: inset 0 0 0 6px var(--red), inset 0 0 0 7px rgba(255, 255, 255, .5); }
+.hero h1, h2 { font-family: ui-serif, Georgia, "Times New Roman", serif; }
+.hero .pic { margin: 10px 0 4px; font-size: clamp(2.4rem, 6vw, 5rem); line-height: 1.1; }
+h2 { color: var(--gold); font-size: 1.25rem; }
+.side, .page { background: rgba(10, 35, 27, .82); border-radius: 18px; padding: 16px 18px; }
+.page { min-height: 100%; }
+@media (prefers-reduced-motion: reduce) { #snow { display: none; } .lights::after { animation: none; } }
+@media (max-height: 500px) { .hero .pic { display: none; } }
+
 @media (min-width: 860px) and (orientation: landscape) {
-  .now { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); align-content: stretch; }
+  .now { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); }
+  .now .hero { position: sticky; top: 0; align-self: start; min-height: calc(100dvh - 140px); }
+  .now .hero .count { font-size: clamp(4rem, 11vw, 11rem); }
+  .side .row { gap: 8px; }
+  .side .row .t { width: 2.9em; }
 }
 @media (display-mode: browser) { #app { height: 100dvh; } }
 @media (display-mode: standalone) { #full { display: none; } }
