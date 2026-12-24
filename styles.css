@@ -132,6 +132,8 @@ h2 { color: var(--gold); font-size: 1.25rem; }
   .now .hero { position: sticky; top: 0; align-self: start; min-height: calc(100dvh - 200px); }
   .now .hero .count { font-size: clamp(4rem, 11vw, 11rem); }
   .now .hero:only-child { grid-column: 1 / -1; text-align: center; align-items: center; }
+  .now .hero:only-child { justify-content: flex-start; }
+  .now .hero:only-child::after { height: auto; aspect-ratio: 3 / 1; }
   .now .hero { padding-top: 36px; padding-bottom: 24px; }
   .now .hero .pic { font-size: clamp(2.4rem, 4.6vw, 5rem); }
   .now .hero .actions { margin-top: 14px; }
