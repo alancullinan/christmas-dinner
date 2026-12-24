@@ -2,8 +2,8 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 (async () => {
   const src = path.join(__dirname, '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xmas-')), shots = process.env.SHOTS;
-  for (const f of ['index.html', 'app.js', 'schedule.js', 'styles.css', 'sw.js', 'manifest.webmanifest', 'icons']) fs.cpSync(path.join(src, f), path.join(dir, f), { recursive: true });
-  const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+  for (const f of ['index.html', 'app.js', 'schedule.js', 'styles.css', 'sw.js', 'manifest.webmanifest', 'chef.webp', 'icons']) fs.cpSync(path.join(src, f), path.join(dir, f), { recursive: true });
+  const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', webmanifest: 'application/manifest+json' };
   const server = http.createServer((q, r) => {
     let p = new URL(q.url, 'http://x').pathname.replace(/^\/app\//, '') || 'index.html';
     const f = path.join(dir, p);
@@ -60,6 +60,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await page.reload();
   assert.match(await page.textContent('.hero'), /All done.*\d+ jobs/s);
   await shot(page, 'finished');
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await shot(page, 'finished-portrait');
   await ctx.close();
 
   // Layout: hero buttons reachable, nothing spills sideways.
@@ -73,6 +75,10 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     if (w > 640) assert.ok((await s.page.locator('header').boundingBox()).height < 80, `header wraps at ${w}x${h}`);
     await shot(s.page, `now-${w}`);
     const b = await s.page.locator('.hero [data-act=done]').boundingBox();
+    if (h > 700) {
+      const c = await s.page.locator('.chef img').boundingBox(), t = await s.page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.hero h1')); const x = r.getBoundingClientRect(); return { y: x.y, right: x.right }; });
+      assert.ok(c.width > 50 && (c.y + c.height <= t.y + 8 || t.right <= c.x), `chef covers the heading at ${w}x${h}`);
+    }
     if (h > 600) assert.ok(b.y + b.height <= h, `Done button below the fold at ${w}x${h}`);
     await s.ctx.close();
   }
@@ -92,6 +98,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await ctx.setOffline(true); await page.reload();
   assert.ok(await page.$('.hero'), 'works offline');
+  await page.waitForFunction(() => document.querySelector('.chef img').naturalWidth > 0);
   await ctx.setOffline(false);
   const edit = (f, fn) => fs.writeFileSync(path.join(dir, f), fn(fs.readFileSync(path.join(dir, f), 'utf8')));
   edit('index.html', (t) => t.replace(/\?v=\d+"/g, '?v=next"')); // worker deliberately unchanged

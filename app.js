@@ -205,16 +205,25 @@
   document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
 
   /* ---------- views ---------- */
+  function chefSays(hero, now) {
+    const left = hero.due - now;
+    if (hero.dishId === 'serve') return 'Grub’s up!';
+    if (left <= -5 * S.MIN) return 'I can explain.';
+    if (left <= 0) return 'Go, go, go!';
+    if (left <= 5 * S.MIN) return 'Nearly time…';
+    if (left > 3 * 60 * S.MIN) return 'Early night, chef.';
+    return left > 20 * S.MIN ? 'Time for a mince pie.' : 'All under control.';
+  }
   function nowView(items, todo, now) {
     const hero = todo[0];
-    if (!hero) return `<div class="now"><div class="hero"><div class="pic">🎄🎅🎁</div><h1>All done. Happy Christmas!</h1><div class="note">${items.length} jobs, one app and no takeaway. Alan will now be accepting apologies from anyone who laughed. Bríd, Cara and Emma are on the washing up.</div></div></div>`;
+    if (!hero) return `<div class="now"><div class="hero"><img class="bigchef" src="chef.webp" alt="Alan the Christmas chef"><div class="pic">🎄🎅🎁</div><h1>All done. Happy Christmas!</h1><div class="note">${items.length} jobs, one app and no takeaway. Alan will now be accepting apologies from anyone who laughed. Bríd, Cara and Emma are on the washing up.</div></div></div>`;
     const due = hero.due <= now;
     const late = S.lateness(state, items, now);
     const cook = S.cooking(items);
     const next = todo.slice(1, 8);
     return `<div class="now"><div class="hero ${due ? 'due' : ''}">
       <div class="when">${due ? 'Do this now. It was due at ' : 'Next job, at '}${day(hero.due)}${hm(hero.due)}</div>
-      <div class="holly"></div><div class="pic ${hero.dishId === 'serve' ? '' : 'hat'}">${pic(hero.dishId)}</div>
+      <div class="chef"><span>${chefSays(hero, now)}</span><img src="chef.webp" alt="Alan the Christmas chef"></div><div class="pic ${hero.dishId === 'serve' ? '' : 'hat'}">${pic(hero.dishId)}</div>
       <h1>${esc(hero.label)}</h1>
       <div class="count" data-until="${hero.due}"></div>
       <div class="note">${esc(hero.note || '')}</div>
@@ -243,7 +252,7 @@
       <section><h2>Dishes</h2>${state.dishes.map(dishView).join('')}</section>
       <section><h2>Add a dish</h2><div class="field"><input id="newName" type="text" placeholder="Red cabbage" aria-label="Dish name"><input id="newMins" type="number" min="1" placeholder="Minutes" aria-label="Minutes to cook"><button data-act="add">Add dish</button></div></section>
       <section class="field"><button data-act="clear">Clear ticks</button><button data-act="reset">Start again from scratch</button></section>
-      <p class="hint">Version 13. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
+      <p class="hint">Version 14. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
   }
   function dishView(d) {
     const extra = d.id === 'turkey'
@@ -257,10 +266,11 @@
   }
 
   /* ---------- drawing ---------- */
+  const todoHero = (items) => items.find((i) => !i.doneAt);
   function sig(items, now) {
     if (view === 'setup') return 'setup';
     const late = S.lateness(state, items, now);
-    return view + new Date(now).toDateString() + (late ? late.dish + late.minutes : '') + items.map((i) => i.id + i.due + (i.doneAt || '') + (i.due <= now)).join();
+    return view + new Date(now).toDateString() + (late ? late.dish + late.minutes : '') + (todoHero(items) ? chefSays(todoHero(items), now) : '') + items.map((i) => i.id + i.due + (i.doneAt || '') + (i.due <= now)).join();
   }
   function render() {
     const now = Date.now(), items = S.plan(state), todo = items.filter((i) => !i.doneAt);
@@ -305,7 +315,7 @@
   const TAGLINES = [
     'Yes, he built an app for this.',
     'Other people just wing it.',
-    'Now on version 13. For one dinner.',
+    'Now on version 14. For one dinner.',
     'Every sprout accounted for.',
     'It works offline, unlike Alan.',
     'Tested more thoroughly than the gravy.',
