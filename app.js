@@ -207,7 +207,7 @@
   /* ---------- views ---------- */
   function nowView(items, todo, now) {
     const hero = todo[0];
-    if (!hero) return `<div class="now"><div class="hero"><div class="pic">🎄🎅🎁</div><h1>All done. Happy Christmas!</h1><div class="note">${items.length} jobs, one app and no takeaway. Alan will now be accepting apologies from anyone who laughed.</div></div></div>`;
+    if (!hero) return `<div class="now"><div class="hero"><div class="pic">🎄🎅🎁</div><h1>All done. Happy Christmas!</h1><div class="note">${items.length} jobs, one app and no takeaway. Alan will now be accepting apologies from anyone who laughed. Bríd, Cara and Emma are on the washing up.</div></div></div>`;
     const due = hero.due <= now;
     const late = S.lateness(state, items, now);
     const cook = S.cooking(items);
@@ -243,7 +243,7 @@
       <section><h2>Dishes</h2>${state.dishes.map(dishView).join('')}</section>
       <section><h2>Add a dish</h2><div class="field"><input id="newName" type="text" placeholder="Red cabbage" aria-label="Dish name"><input id="newMins" type="number" min="1" placeholder="Minutes" aria-label="Minutes to cook"><button data-act="add">Add dish</button></div></section>
       <section class="field"><button data-act="clear">Clear ticks</button><button data-act="reset">Start again from scratch</button></section>
-      <p class="hint">Version 12. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
+      <p class="hint">Version 13. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
   }
   function dishView(d) {
     const extra = d.id === 'turkey'
@@ -305,7 +305,7 @@
   const TAGLINES = [
     'Yes, he built an app for this.',
     'Other people just wing it.',
-    'Now on version 12. For one dinner.',
+    'Now on version 13. For one dinner.',
     'Every sprout accounted for.',
     'It works offline, unlike Alan.',
     'Tested more thoroughly than the gravy.',
@@ -314,8 +314,19 @@
     'Delia never needed a service worker.',
     'Please direct complaints to the chef.'
   ];
-  let line = Math.floor(Math.random() * TAGLINES.length);
-  const nextLine = () => { $('tagline').textContent = TAGLINES[line++ % TAGLINES.length]; };
+  const HELP = [
+    'This might be easier if Bríd, Cara or Emma gave a hand.',
+    'Helpers needed: 3. Helpers found: 0. Looking at you, Bríd, Cara and Emma.',
+    'Bríd, Cara, Emma: the sprouts won’t drain themselves.',
+    'Still waiting on Bríd, Cara or Emma to offer. Any minute now.'
+  ];
+  let line = Math.floor(Math.random() * TAGLINES.length * 2), help = 0;
+  // Every other line asks for help. In the last half hour before dinner, all of them do.
+  const nextLine = () => {
+    const left = state.serveAt - Date.now(), frantic = left > 0 && left < 30 * S.MIN;
+    $('tagline').textContent = frantic || line % 2 ? HELP[help++ % HELP.length] : TAGLINES[(line >> 1) % TAGLINES.length];
+    line++;
+  };
   nextLine();
   setInterval(nextLine, 30000);
 

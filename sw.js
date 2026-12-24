@@ -1,5 +1,5 @@
 /* On release: bump this AND the ?v= strings in index.html. A test checks they agree. */
-const CACHE_NAME = 'christmas-dinner-12';
+const CACHE_NAME = 'christmas-dinner-13';
 const V = CACHE_NAME.split('-').pop();
 const SHELL = ['./', './index.html', './styles.css?v=' + V, './schedule.js?v=' + V, './app.js?v=' + V,
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];

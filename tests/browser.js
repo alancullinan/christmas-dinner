@@ -77,6 +77,15 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     await s.ctx.close();
   }
 
+  // The last half hour is all pleas for help, on one line on an iPad.
+  const f = await open({ viewport: { width: 820, height: 1180 } }, '2026-12-25T13:35:00Z');
+  for (let i = 0; i < 4; i++) {
+    assert.match(await f.page.textContent('#tagline'), /Bríd, Cara/);
+    assert.ok((await f.page.locator('#tagline').boundingBox()).height < 30, 'tagline wraps');
+    await f.page.clock.runFor(30000);
+  }
+  await f.ctx.close();
+
   // Offline launch, then a new release landing over an old install.
   ({ ctx, page } = await open({}));
   await page.evaluate(() => navigator.serviceWorker.ready);
