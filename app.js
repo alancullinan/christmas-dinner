@@ -207,7 +207,7 @@
   /* ---------- views ---------- */
   function nowView(items, todo, now) {
     const hero = todo[0];
-    if (!hero) return '<div class="now"><div class="hero"><div class="pic">🎄🎅🎁</div><h1>All done. Happy Christmas!</h1></div></div>';
+    if (!hero) return `<div class="now"><div class="hero"><div class="pic">🎄🎅🎁</div><h1>All done. Happy Christmas!</h1><div class="note">${items.length} jobs, one app and no takeaway. Alan will now be accepting apologies from anyone who laughed.</div></div></div>`;
     const due = hero.due <= now;
     const late = S.lateness(state, items, now);
     const cook = S.cooking(items);
@@ -243,7 +243,7 @@
       <section><h2>Dishes</h2>${state.dishes.map(dishView).join('')}</section>
       <section><h2>Add a dish</h2><div class="field"><input id="newName" type="text" placeholder="Red cabbage" aria-label="Dish name"><input id="newMins" type="number" min="1" placeholder="Minutes" aria-label="Minutes to cook"><button data-act="add">Add dish</button></div></section>
       <section class="field"><button data-act="clear">Clear ticks</button><button data-act="reset">Start again from scratch</button></section>
-      <p class="hint">Version 10. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
+      <p class="hint">Version 11. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
   }
   function dishView(d) {
     const extra = d.id === 'turkey'
@@ -291,11 +291,33 @@
     if (!editing && sig(items, now) !== signature) render(); else paint(now);
   }
 
-  for (let i = 0; i < 36; i++) {
-    const f = document.createElement('i'), size = 2 + Math.random() * 5, secs = 12 + Math.random() * 16;
-    f.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;opacity:${0.25 + Math.random() * 0.5};animation-duration:${secs}s;animation-delay:${-Math.random() * secs}s`;
-    $('snow').append(f);
+  // Heavy snow behind the panels, and a lighter flurry in front of them.
+  function snow(id, count, maxSize, maxOpacity) {
+    for (let i = 0; i < count; i++) {
+      const f = document.createElement('i'), size = 2 + Math.random() * maxSize, secs = 7 + Math.random() * 10;
+      f.style.cssText = `left:${Math.random() * 104 - 4}%;width:${size}px;height:${size}px;opacity:${maxOpacity * (0.4 + Math.random() * 0.6)};--drift:${Math.random() * 140 - 40}px;animation-duration:${secs}s;animation-delay:${-Math.random() * secs}s`;
+      $(id).append(f);
+    }
   }
+  snow('snow', 130, 8, 0.95);
+  snow('flurry', 45, 5, 0.55);
+
+  const TAGLINES = [
+    'Yes, he built an app for this.',
+    'Other people just wing it.',
+    'Now on version 11. For one dinner.',
+    'Every sprout accounted for.',
+    'It works offline, unlike Alan.',
+    'Tested more thoroughly than the gravy.',
+    'Slagging accepted after the washing up.',
+    'A turkey, a ham and a deployment pipeline.',
+    'Delia never needed a service worker.',
+    'Please direct complaints to the chef.'
+  ];
+  let line = Math.floor(Math.random() * TAGLINES.length);
+  const nextLine = () => { $('tagline').textContent = TAGLINES[line++ % TAGLINES.length]; };
+  nextLine();
+  setInterval(nextLine, 30000);
 
   render();
   keepAwake();

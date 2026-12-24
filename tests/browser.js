@@ -43,6 +43,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   assert.ok(await page.locator('.spark').count(), 'finishing a job celebrates');
   await page.clock.runFor(1500);
   assert.equal(await page.locator('.spark').count(), 0, 'and tidies up');
+  assert.match(await page.textContent('.banner strong'), /Alan’s Christmas Dinner Plan/);
   await page.reload();
   assert.equal(await page.locator('.cook').count(), 2, 'progress survives a reload');
   await page.click('[data-view=setup]');
@@ -54,6 +55,11 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await page.fill('#newName', '<b>Cabbage</b>'); await page.fill('#newMins', '40'); await page.click('[data-act=add]');
   assert.equal(await page.locator('summary b').count(), 0, 'names are escaped');
   await shot(page, 'setup');
+  while (await page.locator('.hero [data-act=done]').count() === 0) await page.click('[data-view=now]');
+  await page.evaluate(() => { const k = 'christmas-dinner', s = JSON.parse(localStorage.getItem(k)); for (const d of s.dishes) for (const x of d.steps) s.done[x.id] = Date.now(); localStorage.setItem(k, JSON.stringify(s)); });
+  await page.reload();
+  assert.match(await page.textContent('.hero'), /All done.*\d+ jobs/s);
+  await shot(page, 'finished');
   await ctx.close();
 
   // Layout: hero buttons reachable, nothing spills sideways.
