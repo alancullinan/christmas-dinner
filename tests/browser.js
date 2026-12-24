@@ -40,6 +40,9 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await page.clock.runFor(1000);
   await shot(page, 'now');
   assert.equal(await page.locator('.cook').count(), 2);
+  assert.ok(await page.locator('.spark').count(), 'finishing a job celebrates');
+  await page.clock.runFor(1500);
+  assert.equal(await page.locator('.spark').count(), 0, 'and tidies up');
   await page.reload();
   assert.equal(await page.locator('.cook').count(), 2, 'progress survives a reload');
   await page.click('[data-view=setup]');

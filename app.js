@@ -70,18 +70,42 @@
   }
   document.addEventListener('pointerup', unlock);
   document.addEventListener('keydown', unlock);
-  function chime(notes) {
+  // Tunes are [frequency, beats] pairs. All traditional and out of copyright.
+  const JINGLE = [[659, 1], [659, 1], [659, 2], [659, 1], [659, 1], [659, 2], [659, 1], [784, 1], [523, 1.5], [587, 0.5], [659, 4]];
+  const WISH = [[392, 1], [523, 1], [523, 0.5], [587, 0.5], [523, 0.5], [494, 0.5], [440, 1], [440, 1], [440, 1], [587, 1], [587, 0.5], [659, 0.5], [587, 0.5], [523, 0.5], [494, 1], [392, 1], [392, 1],
+    [659, 1], [659, 0.5], [698, 0.5], [659, 0.5], [587, 0.5], [523, 1], [440, 1], [392, 0.5], [392, 0.5], [440, 1], [587, 1], [494, 1], [523, 2]];
+  const SOON = [[784, 1], [659, 2]];
+  function play(tune, beat) {
     if (!state.sound || !audio || audio.state !== 'running') return;
-    notes.forEach((f, i) => {
-      const t = audio.currentTime + i * 0.28;
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-      o.connect(g).connect(audio.destination);
-      o.start(t); o.stop(t + 1.2);
-    });
+    let t = audio.currentTime + 0.05;
+    for (const [f, beats] of tune) {
+      // A bell: the note plus two quieter, higher partials.
+      for (const [ratio, vol] of [[1, 0.4], [2.76, 0.1], [5.4, 0.04]]) {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = f * ratio;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+        o.connect(g).connect(audio.destination);
+        o.start(t); o.stop(t + 1);
+      }
+      t += beats * beat;
+    }
+  }
+  function celebrate(x, y, big) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < (big ? 70 : 18); i++) {
+      const s = document.createElement('span');
+      s.className = 'spark';
+      s.setAttribute('aria-hidden', 'true');
+      s.textContent = ['❄️', '⭐', '🎄', '🎁', '🔔'][i % 5];
+      s.style.left = (big ? Math.random() * innerWidth : x) + 'px';
+      s.style.top = (big ? -40 : y) + 'px';
+      document.body.append(s);
+      const dx = (Math.random() - 0.5) * (big ? 160 : 420), dy = big ? innerHeight + 80 : -80 - Math.random() * 260, ms = big ? 3000 + Math.random() * 4000 : 1300;
+      s.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) rotate(${dx}deg)`, opacity: big ? 1 : 0 }], { duration: ms, easing: big ? 'linear' : 'ease-out', fill: 'forwards' });
+      setTimeout(() => s.remove(), ms);
+    }
   }
   let lastTick = Date.now(), lastChime = 0;
   function alerts(todo, now) {
@@ -89,8 +113,8 @@
     const fresh = due.some((i) => i.due > lastTick);
     // Repeat every minute for the first ten minutes something is overdue.
     const nag = due.some((i) => now - i.due < 10 * S.MIN) && now - lastChime > 60000;
-    if (fresh || nag) { lastChime = now; chime([659, 784, 988, 1319]); }
-    else if (todo.some((i) => i.due - 5 * S.MIN > lastTick && i.due - 5 * S.MIN <= now)) chime([784, 659]);
+    if (fresh || nag) { lastChime = now; play(JINGLE, 0.24); }
+    else if (todo.some((i) => i.due - 5 * S.MIN > lastTick && i.due - 5 * S.MIN <= now)) play(SOON, 0.3);
     lastTick = now;
   }
 
@@ -114,7 +138,11 @@
     if (!b) return;
     const id = b.dataset.id;
     const act = b.dataset.act;
-    if (act === 'done') markDone(id);
+    if (act === 'done') {
+      celebrate(e.clientX, e.clientY, id === 'serve');
+      if (id === 'serve') play(WISH, 0.36);
+      markDone(id);
+    }
     if (act === 'undo') { delete state.done[id]; commit(); }
     if (act === 'snooze') snooze(id);
     if (act === 'delay') {
@@ -169,7 +197,7 @@
     state.sound = !state.sound;
     commit();
     unlock();
-    if (state.sound) setTimeout(() => chime([659, 784, 988, 1319]), 150);
+    if (state.sound) setTimeout(() => play(JINGLE, 0.24), 150);
   };
   const rootEl = document.documentElement;
   $('full').hidden = !rootEl.requestFullscreen;
@@ -186,7 +214,7 @@
     const next = todo.slice(1, 8);
     return `<div class="now"><div class="hero ${due ? 'due' : ''}">
       <div class="when">${due ? 'Do this now. It was due at ' : 'Next job, at '}${day(hero.due)}${hm(hero.due)}</div>
-      <div class="pic">${pic(hero.dishId)}</div>
+      <div class="holly"></div><div class="pic ${hero.dishId === 'serve' ? '' : 'hat'}">${pic(hero.dishId)}</div>
       <h1>${esc(hero.label)}</h1>
       <div class="count" data-until="${hero.due}"></div>
       <div class="note">${esc(hero.note || '')}</div>
@@ -215,7 +243,7 @@
       <section><h2>Dishes</h2>${state.dishes.map(dishView).join('')}</section>
       <section><h2>Add a dish</h2><div class="field"><input id="newName" type="text" placeholder="Red cabbage" aria-label="Dish name"><input id="newMins" type="number" min="1" placeholder="Minutes" aria-label="Minutes to cook"><button data-act="add">Add dish</button></div></section>
       <section class="field"><button data-act="clear">Clear ticks</button><button data-act="reset">Start again from scratch</button></section>
-      <p class="hint">Version 8. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
+      <p class="hint">Version 9. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
   }
   function dishView(d) {
     const extra = d.id === 'turkey'
