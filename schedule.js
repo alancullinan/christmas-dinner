@@ -31,9 +31,10 @@
     return [
       { id: 'h-on', label: 'Ham on the hob', before: off + simmer + 30, note: 'Packaging off, netting on. Cover with cold water and bring to the boil.' },
       { id: 'h-simmer', label: 'Ham boiling: turn down to a simmer', before: off + simmer, linked: true, note: 'Tick this when it actually reaches the boil. The simmer is timed from here.' },
-      { id: 'h-off', label: 'Drain the ham', before: off, linked: true, note: 'Remove netting and rind, score the fat, brush with honey, add cloves.' },
-      { id: 'h-glaze', label: 'Ham in the oven to glaze', before: 60, minGap: 5, note: '200°C fan. Goes in while still hot from the pot.' },
-      { id: 'h-out', label: 'Ham out: cover with foil', before: 45, linked: true, note: 'Fat should be golden and crisp, and the ham piping hot throughout. Rest at least 10 minutes. Do not reheat.' },
+      { id: 'h-off', label: 'Drain the ham', before: off, linked: true, note: 'Remove netting and rind, score the fat, pat it dry. Brush on half the honey and mustard glaze.' },
+      { id: 'h-glaze', label: 'Ham in the oven to glaze', before: 60, minGap: 5, note: '200°C fan, in a foil-lined tin. Goes in while still hot from the pot.' },
+      { id: 'h-coat', label: 'Second coat of glaze on the ham', before: 52, linked: true, note: 'Brush on the rest. Watch it from here: it is over half sugar and burns quickly.' },
+      { id: 'h-out', label: 'Ham out: cover with foil', before: 45, linked: true, note: 'Glaze should be golden and sticky, and the ham piping hot throughout. Rest at least 10 minutes. Do not reheat.' },
       { id: 'h-carve', label: 'Carve the ham', before: 15, minGap: 10, note: '' }
     ];
   }
@@ -107,16 +108,29 @@
   const defaultState = (now) => ({ v: 1, rev: REV, serveAt: defaultServeAt(now), dishes: defaultDishes(), done: {}, snooze: {}, sound: true });
 
   /** Bring a saved plan up to date without touching ticks, serving time or other dishes. */
-  const REV = 6;
+  const REV = 7;
   function upgrade(state) {
-    if ((state.rev || 0) >= REV) return state;
+    const from = state.rev || 0;
+    if (from < 6) addStuffings(state);
+    if (from < 7) addGlaze(state);
+    state.rev = Math.max(from, REV);
+    return state;
+  }
+  function addGlaze(state) {
+    const ham = state.dishes.find((d) => d.id === 'ham');
+    if (!ham) return;
+    const latest = hamSteps(ham.cook);
+    for (const s of ham.steps) s.note = (latest.find((x) => x.id === s.id) || s).note;
+    const i = ham.steps.findIndex((s) => s.id === 'h-glaze'), glaze = ham.steps[i], out = ham.steps[i + 1];
+    if (!glaze || !out || out.id !== 'h-out') return;
+    ham.steps.splice(i + 1, 0, Object.assign(latest.find((x) => x.id === 'h-coat'), { before: Math.floor((glaze.before + out.before) / 2) }));
+  }
+  function addStuffings(state) {
     const latest = defaultDishes();
     state.dishes = state.dishes.filter((d) => d.id !== 'pigs');
     const old = state.dishes.find((d) => d.id === 'stuffing');
     if (old) Object.assign(old, latest.find((d) => d.id === 'stuffing'), { on: old.on });
     for (const d of latest) if (!state.dishes.some((x) => x.id === d.id)) state.dishes.splice(-1, 0, d);
-    state.rev = REV;
-    return state;
   }
 
   /** Work out when every step is due. Returns a time-sorted list. */

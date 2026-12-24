@@ -70,6 +70,16 @@ test('a saved plan gains the new dishes and keeps your changes', () => {
   assert.equal(s.done['t-fridge'], 5);
   assert.equal(at(s, 's-in').label, 'Sausage meat stuffing balls in');
 });
+test('a saved plan gains the second glaze coat, once, keeping edited times', () => {
+  const s = fresh(), ham = s.dishes.find((d) => d.id === 'ham');
+  s.rev = 6;
+  ham.steps = ham.steps.filter((x) => x.id !== 'h-coat');
+  ham.steps.find((x) => x.id === 'h-out').before = 40;
+  s.dishes.find((d) => d.id === 'stuffing').steps[0].before = 45;
+  S.upgrade(S.upgrade(s));
+  assert.deepEqual(ham.steps.slice(-4).map((x) => [x.id, x.before]), [['h-glaze', 60], ['h-coat', 50], ['h-out', 40], ['h-carve', 15]]);
+  assert.equal(s.dishes.find((d) => d.id === 'stuffing').steps[0].before, 45);
+});
 test('step ids are unique', () => { const ids = S.plan(fresh()).map((i) => i.id); assert.equal(new Set(ids).size, ids.length); });
 test('cache version matches index.html', () => {
   const r = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
