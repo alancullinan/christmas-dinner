@@ -11,6 +11,11 @@ test('ham follows the packet', () => {
   assert.equal(at(s, 'h-out').due - at(s, 'h-glaze').due, 15 * M);
   assert.ok(at(s, 'h-carve').due - at(s, 'h-out').due >= 10 * M);
 });
+test('turkey joint: 3 hours, with a check at 2h20', () => {
+  const s = fresh();
+  assert.equal(at(s, 't-out').due - at(s, 't-in').due, 180 * M);
+  assert.equal(at(s, 't-foil').due - at(s, 't-in').due, 140 * M);
+});
 test('turkey is out before the oven goes up', () => { const s = fresh(); assert.ok(at(s, 't-out').due <= at(s, 'r-fat').due); });
 test('moving dinner does not lengthen cooking already under way', () => {
   const s = fresh(), out = at(s, 't-out').due;

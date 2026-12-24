@@ -47,7 +47,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   assert.match(await page.textContent('#serveLabel'), /16:00/);
   await page.click('summary:has-text("Turkey")');
   await page.fill('[data-set=kg]', '6'); await page.press('[data-set=kg]', 'Tab');
-  assert.equal(await page.inputValue('[data-set=cook][data-id=turkey]'), '210');
+  assert.equal(await page.inputValue('[data-set=cook][data-id=turkey]'), '260');
   await page.fill('#newName', '<b>Cabbage</b>'); await page.fill('#newMins', '40'); await page.click('[data-act=add]');
   assert.equal(await page.locator('summary b').count(), 0, 'names are escaped');
   await shot(page, 'setup');

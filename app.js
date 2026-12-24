@@ -211,11 +211,11 @@
       <section><h2>Dishes</h2>${state.dishes.map(dishView).join('')}</section>
       <section><h2>Add a dish</h2><div class="field"><input id="newName" type="text" placeholder="Red cabbage" aria-label="Dish name"><input id="newMins" type="number" min="1" placeholder="Minutes" aria-label="Minutes to cook"><button data-act="add">Add dish</button></div></section>
       <section class="field"><button data-act="clear">Clear ticks</button><button data-act="reset">Start again from scratch</button></section>
-      <p class="hint">Version 2. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
+      <p class="hint">Version 3. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
   }
   function dishView(d) {
     const extra = d.id === 'turkey'
-      ? `<div class="field"><label>Weight (kg) <input type="number" step="0.1" min="1" data-set="kg" data-id="turkey" value="${d.kg}"></label><label>Cooking time (min) <input type="number" min="1" data-set="cook" data-id="turkey" value="${d.cook}"></label></div><p class="hint">Estimated at 20 min per kg plus 90 min (plus 70 if under 4 kg). If you stuff the bird, include the stuffing in the weight. Use the packet time if it differs. Changing these resets the turkey times below.</p>`
+      ? `<div class="field"><label>Weight (kg) <input type="number" step="any" min="0.5" data-set="kg" data-id="turkey" value="${d.kg}"></label><label>Cooking time (min) <input type="number" min="1" data-set="cook" data-id="turkey" value="${d.cook}"></label></div><p class="hint">Estimated for a boneless breast joint at 40 min per kg plus 20 min. A whole bird needs a different time, so enter that directly. If the joint is stuffed, include the stuffing in the weight. Changing these resets the turkey times below.</p>`
       : d.id === 'ham'
         ? `<div class="field"><label>Simmering time (min) <input type="number" min="1" data-set="cook" data-id="ham" value="${d.cook}"></label></div><p class="hint">3 hrs 10 mins, from the packet. Changing this resets the ham times below.</p>` : '';
     return `<div class="dishwrap">${d.fixed ? '' : `<input type="checkbox" data-set="on" data-id="${d.id}" ${d.on ? 'checked' : ''} aria-label="Include ${esc(d.name)}">`}

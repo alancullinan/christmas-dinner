@@ -10,18 +10,19 @@
   let seq = 0;
   const uid = () => 'c' + Date.now().toString(36) + (seq++).toString(36);
 
-  const turkeyMinutes = (kg) => Math.round(kg * 20 + (kg >= 4 ? 90 : 70));
+  // Boneless breast joint: 40 min per kg plus 20, rounded to 5. The cautious end of published guidance.
+  const turkeyMinutes = (kg) => Math.round((kg * 40 + 20) / 5) * 5;
 
   function turkeySteps(cook) {
     const out = 90;
     const into = out + cook;
     return [
-      { id: 't-fridge', label: 'Take turkey out of the fridge', before: into + 60, note: 'Untie it, pat dry, butter and season.' },
+      { id: 't-fridge', label: 'Take turkey out of the fridge', before: into + 60, note: 'Leave the netting on. Pat dry, butter and season.' },
       { id: 't-heat', label: 'Preheat oven for turkey', before: into + 20, note: '180°C, or 160°C fan.' },
       { id: 't-in', label: 'Turkey in the oven', before: into, note: 'Cover loosely with foil.' },
-      { id: 't-foil', label: 'Foil off and baste turkey', before: out + Math.min(40, Math.round(cook / 3)), linked: true, note: 'Lets the skin brown.' },
-      { id: 't-out', label: 'Check turkey and take it out', before: out, linked: true, note: '75°C in the thickest part of the thigh and breast, juices clear. If not, press +5 and check again.' },
-      { id: 't-carve', label: 'Carve the turkey', before: 20, minGap: 30, note: 'Save the resting juices for the gravy.' }
+      { id: 't-foil', label: 'Check turkey temperature, foil off, baste', before: out + Math.min(40, Math.round(cook / 3)), linked: true, note: 'Probe the centre of the joint. If it is already 75°C, take it out now and tick the next step too.' },
+      { id: 't-out', label: 'Check turkey and take it out', before: out, linked: true, note: '75°C in the centre of the thickest part. If not, press +5 and check again. Rest it under foil.' },
+      { id: 't-carve', label: 'Carve the turkey', before: 20, minGap: 30, note: 'Netting off first. Save the resting juices for the gravy.' }
     ];
   }
 
@@ -40,9 +41,9 @@
   const dish = (id, name, on, steps, extra) => Object.assign({ id, name, on, steps }, extra);
 
   function defaultDishes() {
-    const cook = turkeyMinutes(5);
+    const cook = turkeyMinutes(4.022);
     return [
-      dish('turkey', 'Turkey', true, turkeySteps(cook), { kg: 5, cook }),
+      dish('turkey', 'Turkey', true, turkeySteps(cook), { kg: 4.022, cook }),
       dish('ham', 'Ham', true, hamSteps(190), { cook: 190 }),
       dish('roasties', 'Roast potatoes', true, [
         { id: 'r-peel', label: 'Peel and cut roast potatoes', before: 135, note: 'Sit them in cold water.' },
