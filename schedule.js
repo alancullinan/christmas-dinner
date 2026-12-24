@@ -1,0 +1,159 @@
+/* Pure scheduling logic: no DOM, no storage. Works in the browser and in Node.
+ *
+ * Every step has `before`: minutes before serving when it is planned.
+ * A `linked` step is tied to the step above it (turkey out follows turkey in),
+ * so once that one is ticked, it follows the real time rather than the plan.
+ * Moving dinner therefore never lengthens the cooking of something already in.
+ */
+(function (root) {
+  const MIN = 60000;
+  let seq = 0;
+  const uid = () => 'c' + Date.now().toString(36) + (seq++).toString(36);
+
+  const turkeyMinutes = (kg) => Math.round(kg * 20 + (kg >= 4 ? 90 : 70));
+
+  function turkeySteps(cook) {
+    const out = 90;
+    const into = out + cook;
+    return [
+      { id: 't-fridge', label: 'Take turkey out of the fridge', before: into + 60, note: 'Untie it, pat dry, butter and season.' },
+      { id: 't-heat', label: 'Preheat oven for turkey', before: into + 20, note: '180°C, or 160°C fan.' },
+      { id: 't-in', label: 'Turkey in the oven', before: into, note: 'Cover loosely with foil.' },
+      { id: 't-foil', label: 'Foil off and baste turkey', before: out + Math.min(40, Math.round(cook / 3)), linked: true, note: 'Lets the skin brown.' },
+      { id: 't-out', label: 'Check turkey and take it out', before: out, linked: true, note: '75°C in the thickest part of the thigh and breast, juices clear. If not, press +5 and check again.' },
+      { id: 't-carve', label: 'Carve the turkey', before: 20, minGap: 30, note: 'Save the resting juices for the gravy.' }
+    ];
+  }
+
+  function hamSteps(simmer) {
+    const off = 70;
+    return [
+      { id: 'h-on', label: 'Ham on the hob', before: off + simmer + 30, note: 'Packaging off, netting on. Cover with cold water and bring to the boil.' },
+      { id: 'h-simmer', label: 'Ham boiling: turn down to a simmer', before: off + simmer, linked: true, note: 'Tick this when it actually reaches the boil. The simmer is timed from here.' },
+      { id: 'h-off', label: 'Drain the ham', before: off, linked: true, note: 'Remove netting and rind, score the fat, brush with honey, add cloves.' },
+      { id: 'h-glaze', label: 'Ham in the oven to glaze', before: 60, minGap: 5, note: '200°C fan. Goes in while still hot from the pot.' },
+      { id: 'h-out', label: 'Ham out: cover with foil', before: 45, linked: true, note: 'Fat should be golden and crisp, and the ham piping hot throughout. Rest at least 10 minutes. Do not reheat.' },
+      { id: 'h-carve', label: 'Carve the ham', before: 15, minGap: 10, note: '' }
+    ];
+  }
+
+  const dish = (id, name, on, steps, extra) => Object.assign({ id, name, on, steps }, extra);
+
+  function defaultDishes() {
+    const cook = turkeyMinutes(5);
+    return [
+      dish('turkey', 'Turkey', true, turkeySteps(cook), { kg: 5, cook }),
+      dish('ham', 'Ham', true, hamSteps(190), { cook: 190 }),
+      dish('roasties', 'Roast potatoes', true, [
+        { id: 'r-peel', label: 'Peel and cut roast potatoes', before: 135, note: 'Sit them in cold water.' },
+        { id: 'r-boil', label: 'Parboil roast potatoes', before: 105, note: 'Salted water, about 10 minutes once boiling.' },
+        { id: 'r-fat', label: 'Oven up to 200°C fan, fat in to heat', before: 87, note: '220°C without a fan. Drain the potatoes and rough up the edges.' },
+        { id: 'r-in', label: 'Roast potatoes in', before: 70, note: 'Into the hot fat, one layer.' },
+        { id: 'r-turn', label: 'Turn the roast potatoes', before: 38, linked: true, note: '' },
+        { id: 'r-out', label: 'Roast potatoes out', before: 5, linked: true, note: 'Golden and crisp. Salt them now.' }
+      ]),
+      dish('roots', 'Carrots and parsnips', true, [
+        { id: 'v-prep', label: 'Prep carrots, parsnips and sprouts', before: 165, note: '' },
+        { id: 'v-in', label: 'Carrots and parsnips in', before: 45, note: 'Oil, salt, a little honey. Takes the ham’s place.' },
+        { id: 'v-out', label: 'Carrots and parsnips out', before: 5, linked: true, note: '' }
+      ]),
+      dish('stuffing', 'Stuffing', true, [
+        { id: 's-in', label: 'Stuffing in', before: 42, note: 'In its own dish.' },
+        { id: 's-out', label: 'Stuffing out', before: 10, linked: true, note: 'Piping hot in the middle.' }
+      ]),
+      dish('pigs', 'Pigs in blankets', true, [
+        { id: 'p-in', label: 'Pigs in blankets in', before: 35, note: '' },
+        { id: 'p-out', label: 'Pigs in blankets out', before: 7, linked: true, note: 'Bacon crisp, sausages cooked through.' }
+      ]),
+      dish('mash', 'Mashed potato', true, [
+        { id: 'm-on', label: 'Mash potatoes on to boil', before: 50, note: '' },
+        { id: 'm-mash', label: 'Drain and mash', before: 25, linked: true, note: 'Butter, warm milk. Lid on to keep warm.' }
+      ]),
+      dish('sprouts', 'Brussels sprouts', true, [
+        { id: 'b-on', label: 'Sprouts on', before: 14, note: '' },
+        { id: 'b-off', label: 'Drain the sprouts', before: 6, linked: true, note: '' }
+      ]),
+      dish('gravy', 'Gravy', true, [
+        { id: 'g-on', label: 'Start the gravy', before: 30, note: 'Use the turkey tin.' },
+        { id: 'g-hot', label: 'Gravy bubbling hot, into the jug', before: 4, note: '' }
+      ]),
+      dish('table', 'Table and plates', true, [
+        { id: 'a-table', label: 'Set the table, cranberry sauce out', before: 120, note: '' },
+        { id: 'a-plates', label: 'Warm the plates', before: 12, note: '' }
+      ]),
+      dish('pudding', 'Christmas pudding', false, [
+        { id: 'c-on', label: 'Pudding on to steam', before: 60, note: 'Go by the packet time. Check the water level.' },
+        { id: 'c-off', label: 'Pudding ready', before: -60, linked: true, note: '' }
+      ]),
+      dish('serve', 'Dinner', true, [
+        { id: 'serve', label: 'Dinner is served', before: 0, note: 'Happy Christmas!' }
+      ], { fixed: true })
+    ];
+  }
+
+  function defaultServeAt(now) {
+    const d = new Date(now);
+    let s = new Date(d.getFullYear(), 11, 25, 15, 0).getTime();
+    if (s <= now) s = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 15, 0).getTime();
+    return s;
+  }
+
+  const defaultState = (now) => ({ v: 1, serveAt: defaultServeAt(now), dishes: defaultDishes(), done: {}, snooze: {}, sound: true });
+
+  /** Work out when every step is due. Returns a time-sorted list. */
+  function plan(state) {
+    const all = [];
+    for (const d of state.dishes) {
+      if (!d.on) continue;
+      let prev = null;
+      for (const s of d.steps) {
+        const planned = state.serveAt - s.before * MIN;
+        let due = planned;
+        if (s.linked && prev) due = (prev.doneAt || prev.due) + (prev.before - s.before) * MIN;
+        if (state.snooze[s.id]) due = Math.max(due, state.snooze[s.id]);
+        const item = Object.assign({}, s, { dishId: d.id, dish: d.name, planned, due, doneAt: state.done[s.id] || null, prev });
+        all.push(item);
+        prev = item;
+      }
+    }
+    return all.sort((a, b) => (a.doneAt || a.due) - (b.doneAt || b.due) || b.before - a.before);
+  }
+
+  /** Things cooking now: a ticked step whose linked follow-up is not ticked. */
+  const cooking = (items) => items.filter((i) => i.linked && i.prev && i.prev.doneAt && !i.doneAt);
+
+  /** The dish pushing dinner back the most, or null. Minutes are rounded up to 5. */
+  function lateness(state, items, now) {
+    let worst = null;
+    const consider = (item, ms) => {
+      if (ms >= 3 * MIN && (!worst || ms > worst.ms)) worst = { ms, dish: item.dish, minutes: Math.ceil(ms / (5 * MIN)) * 5 };
+    };
+    // Best case from here: anything unticked and overdue happens now, and what is linked to it follows.
+    const ends = (i) => i.doneAt || Math.max(i.due, now, i.linked && i.prev ? ends(i.prev) + (i.prev.before - i.before) * MIN : 0);
+    for (const i of items) {
+      if (i.doneAt || i.dishId === 'serve') continue;
+      if (i.minGap && i.prev) consider(i, ends(i.prev) + i.minGap * MIN - Math.max(i.planned, i.due));
+      if (i.before >= 0) consider(i, (i.linked ? ends(i) : i.due) - state.serveAt);
+    }
+    return worst;
+  }
+
+  /** Nearest timestamp to `near` with the clock time "HH:MM". */
+  function clockNear(hhmm, near) {
+    const [h, m] = hhmm.split(':').map(Number);
+    const d = new Date(near);
+    return [-1, 0, 1].map((o) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + o, h, m).getTime())
+      .reduce((a, b) => (Math.abs(b - near) < Math.abs(a - near) ? b : a));
+  }
+
+  function duration(ms) {
+    const t = Math.floor(Math.abs(ms) / 1000);
+    const p = (n) => String(n).padStart(2, '0');
+    const h = Math.floor(t / 3600);
+    return h ? h + ':' + p(Math.floor(t / 60) % 60) + ':' + p(t % 60) : p(Math.floor(t / 60)) + ':' + p(t % 60);
+  }
+
+  const api = { MIN, uid, turkeyMinutes, turkeySteps, hamSteps, defaultState, defaultServeAt, plan, cooking, lateness, clockNear, duration };
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.Schedule = api;
+})(typeof self !== 'undefined' ? self : this);

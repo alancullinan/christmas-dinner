@@ -1,0 +1,58 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const S = require('../schedule.js');
+const M = S.MIN, serve = new Date(2026, 11, 25, 15, 0).getTime();
+const fresh = () => Object.assign(S.defaultState(serve - 864e5), { serveAt: serve });
+const at = (s, id) => S.plan(s).find((i) => i.id === id);
+
+test('defaults to 3pm on Christmas Day', () => assert.equal(S.defaultServeAt(new Date(2026, 11, 24, 13).getTime()), serve));
+test('ham follows the packet', () => {
+  const s = fresh();
+  assert.equal(at(s, 'h-off').due - at(s, 'h-simmer').due, 190 * M);
+  assert.equal(at(s, 'h-out').due - at(s, 'h-glaze').due, 15 * M);
+  assert.ok(at(s, 'h-carve').due - at(s, 'h-out').due >= 10 * M);
+});
+test('turkey is out before the oven goes up', () => { const s = fresh(); assert.ok(at(s, 't-out').due <= at(s, 'r-fat').due); });
+test('moving dinner does not lengthen cooking already under way', () => {
+  const s = fresh(), out = at(s, 't-out').due;
+  s.done['t-in'] = at(s, 't-in').due;
+  s.serveAt += 30 * M;
+  assert.equal(at(s, 't-out').due, out);
+  assert.equal(at(s, 't-carve').due, serve + 10 * M);
+});
+test('a late start pushes the linked steps', () => {
+  const s = fresh(), out = at(s, 't-out').due;
+  s.done['t-in'] = at(s, 't-in').due + 25 * M;
+  assert.equal(at(s, 't-out').due, out + 25 * M);
+});
+test('lateness clears once dinner moves by the suggested amount', () => {
+  const s = fresh();
+  for (const i of S.plan(s)) if (i.due < at(s, 't-in').due) s.done[i.id] = i.due;
+  const now = at(s, 't-in').due + 70 * M;
+  for (const i of S.plan(s)) if (i.due <= now) s.done[i.id] = now;
+  const late = S.lateness(s, S.plan(s), now);
+  assert.ok(late);
+  s.serveAt += late.minutes * M;
+  assert.equal(S.lateness(s, S.plan(s), now), null);
+});
+test('an unticked late turkey is reported before it is ticked', () => {
+  const s = fresh(), now = at(s, 't-in').due + 90 * M;
+  for (const i of S.plan(s)) if (i.due <= now && i.id !== 't-in') s.done[i.id] = i.due;
+  const late = S.lateness(s, S.plan(s), now);
+  assert.equal(late.dish, 'Turkey');
+  assert.equal(late.minutes, 50); // 90 late, less the 40 spare in a 70 minute rest
+});
+test('no lateness on schedule', () => { const s = fresh(); assert.equal(S.lateness(s, S.plan(s), serve - 864e5), null); });
+test('snoozing the last step is reported and resolved by moving dinner', () => {
+  const s = fresh();
+  s.snooze['r-out'] = serve + 10 * M;
+  assert.equal(S.lateness(s, S.plan(s), serve - 864e5).minutes, 10);
+  s.serveAt += 10 * M;
+  assert.equal(S.lateness(s, S.plan(s), serve - 864e5), null);
+});
+test('clock edits pick the nearest day', () => assert.equal(S.clockNear('23:50', new Date(2026, 11, 25, 0, 10).getTime()), new Date(2026, 11, 24, 23, 50).getTime()));
+test('step ids are unique', () => { const ids = S.plan(fresh()).map((i) => i.id); assert.equal(new Set(ids).size, ids.length); });
+test('cache version matches index.html', () => {
+  const r = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const v = r('sw.js').match(/christmas-dinner-(\d+)'/)[1], found = [...r('index.html').matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
+  assert.deepEqual(found, [v, v, v]);
+});
