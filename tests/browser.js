@@ -24,7 +24,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const shot = (page, n) => shots && page.screenshot({ path: path.join(shots, n + '.png') });
 
   // A cooking session, with a controlled clock.
-  let { ctx, page } = await open({ viewport: { width: 1180, height: 820 } }, '2026-12-25T10:09:00Z');
+  let { ctx, page } = await open({ viewport: { width: 1180, height: 820 } }, '2026-12-25T09:09:00Z');
   await page.click('[data-view=plan]');
   await page.click('[data-act=done][data-id=t-fridge]');
   await page.click('[data-act=done][data-id=t-heat]');
@@ -55,7 +55,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 
   // Layout: hero buttons reachable, nothing spills sideways.
   for (const [w, h] of [[375, 667], [393, 852], [852, 393], [744, 1133], [820, 1180], [1024, 1366], [1366, 1024], [1920, 1080]]) {
-    const s = await open({ viewport: { width: w, height: h } }, '2026-12-25T13:20:00Z');
+    const s = await open({ viewport: { width: w, height: h } }, '2026-12-25T12:20:00Z');
     for (const v of ['now', 'plan', 'setup']) {
       await s.page.click(`[data-view=${v}]`);
       assert.ok(await s.page.evaluate(() => { const m = document.getElementById('main'); return m.scrollWidth <= m.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), `${v} overflows at ${w}x${h}`);
@@ -76,7 +76,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   assert.ok(await page.$('.hero'), 'works offline');
   await ctx.setOffline(false);
   const edit = (f, fn) => fs.writeFileSync(path.join(dir, f), fn(fs.readFileSync(path.join(dir, f), 'utf8')));
-  edit('index.html', (t) => t.replaceAll('?v=1"', '?v=2"')); // worker deliberately unchanged
+  edit('index.html', (t) => t.replace(/\?v=\d+"/g, '?v=next"')); // worker deliberately unchanged
   edit('app.js', (t) => t + '\nwindow.RELEASE = 2;');
   await page.reload();
   assert.equal(await page.evaluate(() => window.RELEASE), 2, 'new release lands');

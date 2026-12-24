@@ -4,7 +4,7 @@ const M = S.MIN, serve = new Date(2026, 11, 25, 15, 0).getTime();
 const fresh = () => Object.assign(S.defaultState(serve - 864e5), { serveAt: serve });
 const at = (s, id) => S.plan(s).find((i) => i.id === id);
 
-test('defaults to 3pm on Christmas Day', () => assert.equal(S.defaultServeAt(new Date(2026, 11, 24, 13).getTime()), serve));
+test('defaults to 2pm on Christmas Day', () => assert.equal(S.defaultServeAt(new Date(2026, 11, 24, 13).getTime()), new Date(2026, 11, 25, 14, 0).getTime()));
 test('ham follows the packet', () => {
   const s = fresh();
   assert.equal(at(s, 'h-off').due - at(s, 'h-simmer').due, 190 * M);

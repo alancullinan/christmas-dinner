@@ -93,8 +93,8 @@
 
   function defaultServeAt(now) {
     const d = new Date(now);
-    let s = new Date(d.getFullYear(), 11, 25, 15, 0).getTime();
-    if (s <= now) s = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 15, 0).getTime();
+    let s = new Date(d.getFullYear(), 11, 25, 14, 0).getTime();
+    if (s <= now) s = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 14, 0).getTime();
     return s;
   }
 
