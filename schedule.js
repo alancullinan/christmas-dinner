@@ -62,9 +62,10 @@
         { id: 's-in', label: 'Stuffing in', before: 42, note: 'In its own dish.' },
         { id: 's-out', label: 'Stuffing out', before: 10, linked: true, note: 'Piping hot in the middle.' }
       ]),
-      dish('pigs', 'Pigs in blankets', true, [
-        { id: 'p-in', label: 'Pigs in blankets in', before: 35, note: '' },
-        { id: 'p-out', label: 'Pigs in blankets out', before: 7, linked: true, note: 'Bacon crisp, sausages cooked through.' }
+      dish('croquettes', 'Potato croquettes (air fryer)', true, [
+        { id: 'q-in', label: 'Croquettes in the air fryer', before: 22, note: '200°C, one layer. Go by the packet time if it differs.' },
+        { id: 'q-shake', label: 'Shake or turn the croquettes', before: 14, linked: true, note: '' },
+        { id: 'q-out', label: 'Croquettes out', before: 7, linked: true, note: 'Golden, and piping hot in the middle.' }
       ]),
       dish('mash', 'Mashed potato', true, [
         { id: 'm-on', label: 'Mash potatoes on to boil', before: 50, note: '' },
