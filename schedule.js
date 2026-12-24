@@ -56,8 +56,10 @@
       ]),
       dish('roots', 'Carrots and parsnips', true, [
         { id: 'v-prep', label: 'Prep carrots, parsnips and sprouts', before: 165, note: '' },
+        { id: 'v-boil', label: 'Parboil carrots and parsnips', before: 65, note: 'Boiling salted water from the kettle. Carrots first, parsnips in for the last 4 minutes.' },
+        { id: 'v-drain', label: 'Drain carrots and parsnips', before: 55, linked: true, note: 'A knife should slide in easily. Let them steam dry.' },
         { id: 'v-in', label: 'Carrots and parsnips in', before: 45, note: 'Oil, salt, a little honey. Takes the ham’s place.' },
-        { id: 'v-out', label: 'Carrots and parsnips out', before: 5, linked: true, note: '' }
+        { id: 'v-out', label: 'Carrots and parsnips out', before: 5, linked: true, note: 'Soft all the way through and golden at the edges.' }
       ]),
       dish('stuffing', 'Sausage meat stuffing balls', true, [
         { id: 's-in', label: 'Sausage meat stuffing balls in', before: 42, note: 'Golf ball size, spaced out on a tray. Wash your hands after handling them raw.' },
@@ -77,8 +79,8 @@
         { id: 'm-mash', label: 'Drain and mash', before: 25, linked: true, note: 'Butter, warm milk. Lid on to keep warm.' }
       ]),
       dish('sprouts', 'Brussels sprouts', true, [
-        { id: 'b-on', label: 'Sprouts on', before: 14, note: '' },
-        { id: 'b-off', label: 'Drain the sprouts', before: 6, linked: true, note: '' }
+        { id: 'b-on', label: 'Sprouts on', before: 21, note: 'Into boiling salted water. Halve any big ones.' },
+        { id: 'b-off', label: 'Drain the sprouts', before: 6, linked: true, note: 'Soft when you push a knife in. Butter and pepper.' }
       ]),
       dish('gravy', 'Gravy', true, [
         { id: 'g-on', label: 'Start the gravy', before: 30, note: 'Use the turkey tin.' },
@@ -108,11 +110,17 @@
   const defaultState = (now) => ({ v: 1, rev: REV, serveAt: defaultServeAt(now), dishes: defaultDishes(), done: {}, snooze: {}, sound: true });
 
   /** Bring a saved plan up to date without touching ticks, serving time or other dishes. */
-  const REV = 7;
+  const REV = 8;
   function upgrade(state) {
     const from = state.rev || 0;
     if (from < 6) addStuffings(state);
     if (from < 7) addGlaze(state);
+    if (from < 8) { // softer veg
+      for (const d of defaultDishes()) {
+        const mine = state.dishes.find((x) => x.id === d.id);
+        if (mine && (d.id === 'roots' || d.id === 'sprouts')) mine.steps = d.steps;
+      }
+    }
     state.rev = Math.max(from, REV);
     return state;
   }
