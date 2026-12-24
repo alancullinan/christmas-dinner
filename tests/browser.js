@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 (async () => {
   const src = path.join(__dirname, '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xmas-')), shots = process.env.SHOTS;
-  for (const f of ['index.html', 'app.js', 'schedule.js', 'styles.css', 'sw.js', 'manifest.webmanifest', 'chef.webp', 'icons']) fs.cpSync(path.join(src, f), path.join(dir, f), { recursive: true });
+  for (const f of ['index.html', 'app.js', 'schedule.js', 'styles.css', 'sw.js', 'manifest.webmanifest', 'chef2.webp', 'icons']) fs.cpSync(path.join(src, f), path.join(dir, f), { recursive: true });
   const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', webmanifest: 'application/manifest+json' };
   const server = http.createServer((q, r) => {
     let p = new URL(q.url, 'http://x').pathname.replace(/^\/app\//, '') || 'index.html';
