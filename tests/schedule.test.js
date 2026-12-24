@@ -90,6 +90,15 @@ test('a saved plan gets softer veg and keeps the mash', () => {
   assert.equal(at(s, 'b-off').due - at(s, 'b-on').due, 15 * M);
   assert.ok(at(s, 'm-mash'));
 });
+test('a saved plan gets the new croquette times and leaves edited veg alone', () => {
+  const s = fresh();
+  s.rev = 8;
+  s.dishes.find((d) => d.id === 'croquettes').steps[0].before = 22;
+  s.dishes.find((d) => d.id === 'sprouts').steps[0].before = 25;
+  S.upgrade(s);
+  assert.equal(at(s, 'q-out').due - at(s, 'q-in').due, 20 * M);
+  assert.equal(s.dishes.find((d) => d.id === 'sprouts').steps[0].before, 25);
+});
 test('step ids are unique', () => { const ids = S.plan(fresh()).map((i) => i.id); assert.equal(new Set(ids).size, ids.length); });
 test('cache version matches index.html', () => {
   const r = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

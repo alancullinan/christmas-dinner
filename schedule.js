@@ -70,9 +70,9 @@
         { id: 'l-out', label: 'Plain stuffing out', before: 7, linked: true, note: 'Piping hot in the middle.' }
       ]),
       dish('croquettes', 'Potato croquettes (air fryer)', true, [
-        { id: 'q-in', label: 'Croquettes in the air fryer', before: 22, note: '200°C, one layer. Go by the packet time if it differs.' },
-        { id: 'q-shake', label: 'Shake or turn the croquettes', before: 14, linked: true, note: '' },
-        { id: 'q-out', label: 'Croquettes out', before: 7, linked: true, note: 'Golden, and piping hot in the middle.' }
+        { id: 'q-in', label: 'Croquettes in the air fryer', before: 27, note: '180°C. Out of the foil tray and into the basket, in one layer with gaps.' },
+        { id: 'q-shake', label: 'Turn the croquettes', before: 17, linked: true, note: 'Gently, with tongs. They are soft and can split if shaken.' },
+        { id: 'q-out', label: 'Check croquettes and take them out', before: 7, linked: true, note: 'Golden and 75°C in the middle. If not, press +5 and check again. Do not reheat.' }
       ]),
       dish('mash', 'Mashed potato', true, [
         { id: 'm-on', label: 'Mash potatoes on to boil', before: 50, note: '' },
@@ -110,19 +110,21 @@
   const defaultState = (now) => ({ v: 1, rev: REV, serveAt: defaultServeAt(now), dishes: defaultDishes(), done: {}, snooze: {}, sound: true });
 
   /** Bring a saved plan up to date without touching ticks, serving time or other dishes. */
-  const REV = 8;
+  const REV = 9;
   function upgrade(state) {
     const from = state.rev || 0;
     if (from < 6) addStuffings(state);
     if (from < 7) addGlaze(state);
-    if (from < 8) { // softer veg
-      for (const d of defaultDishes()) {
-        const mine = state.dishes.find((x) => x.id === d.id);
-        if (mine && (d.id === 'roots' || d.id === 'sprouts')) mine.steps = d.steps;
-      }
-    }
+    if (from < 8) resetSteps(state, ['roots', 'sprouts']); // softer veg
+    if (from < 9) resetSteps(state, ['croquettes']); // packet times
     state.rev = Math.max(from, REV);
     return state;
+  }
+  function resetSteps(state, ids) {
+    for (const d of defaultDishes()) {
+      const mine = state.dishes.find((x) => x.id === d.id);
+      if (mine && ids.includes(d.id)) mine.steps = d.steps;
+    }
   }
   function addGlaze(state) {
     const ham = state.dishes.find((d) => d.id === 'ham');
