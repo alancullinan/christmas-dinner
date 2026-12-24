@@ -7,7 +7,7 @@
   const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const day = (t) => (new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString('en-GB', { weekday: 'short' }) + ' ');
 
-  const PICS = { turkey: '🦃', ham: '🍖', roasties: '🥔', roots: '🥕', stuffing: '🌿', croquettes: '🥔', mash: '🥣', sprouts: '🥬', gravy: '🫙', table: '🍽️', pudding: '🍮', serve: '🎄' };
+  const PICS = { turkey: '🦃', ham: '🍖', roasties: '🥔', roots: '🥕', stuffing: '🧆', plainstuffing: '🌿', croquettes: '🥔', mash: '🥣', sprouts: '🥬', gravy: '🫙', table: '🍽️', pudding: '🍮', serve: '🎄' };
   const pic = (id) => `<span aria-hidden="true">${PICS[id] || '⭐'}</span>`;
 
   let state = load();
@@ -18,7 +18,7 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.v === 1) return s;
+      if (s && s.v === 1) return S.upgrade(s);
     } catch (e) { /* fall through to a fresh plan */ }
     return S.defaultState(Date.now());
   }
@@ -215,7 +215,7 @@
       <section><h2>Dishes</h2>${state.dishes.map(dishView).join('')}</section>
       <section><h2>Add a dish</h2><div class="field"><input id="newName" type="text" placeholder="Red cabbage" aria-label="Dish name"><input id="newMins" type="number" min="1" placeholder="Minutes" aria-label="Minutes to cook"><button data-act="add">Add dish</button></div></section>
       <section class="field"><button data-act="clear">Clear ticks</button><button data-act="reset">Start again from scratch</button></section>
-      <p class="hint">Version 5. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
+      <p class="hint">Version 6. Screen stay-awake: ${!navigator.wakeLock ? 'not supported by this browser' : lock ? 'on' : 'off, tap anywhere to turn on'}.</p></div>`;
   }
   function dishView(d) {
     const extra = d.id === 'turkey'

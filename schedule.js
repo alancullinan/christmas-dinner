@@ -58,9 +58,13 @@
         { id: 'v-in', label: 'Carrots and parsnips in', before: 45, note: 'Oil, salt, a little honey. Takes the ham’s place.' },
         { id: 'v-out', label: 'Carrots and parsnips out', before: 5, linked: true, note: '' }
       ]),
-      dish('stuffing', 'Stuffing', true, [
-        { id: 's-in', label: 'Stuffing in', before: 42, note: 'In its own dish.' },
-        { id: 's-out', label: 'Stuffing out', before: 10, linked: true, note: 'Piping hot in the middle.' }
+      dish('stuffing', 'Sausage meat stuffing balls', true, [
+        { id: 's-in', label: 'Sausage meat stuffing balls in', before: 42, note: 'Golf ball size, spaced out on a tray. Wash your hands after handling them raw.' },
+        { id: 's-out', label: 'Check stuffing balls and take them out', before: 10, linked: true, note: '75°C in the middle of the biggest one. If not, press +5 and check again.' }
+      ]),
+      dish('plainstuffing', 'Plain stuffing', true, [
+        { id: 'l-in', label: 'Plain stuffing in', before: 17, note: 'In its own dish, loosely covered with foil.' },
+        { id: 'l-out', label: 'Plain stuffing out', before: 7, linked: true, note: 'Piping hot in the middle.' }
       ]),
       dish('croquettes', 'Potato croquettes (air fryer)', true, [
         { id: 'q-in', label: 'Croquettes in the air fryer', before: 22, note: '200°C, one layer. Go by the packet time if it differs.' },
@@ -100,7 +104,20 @@
     return s;
   }
 
-  const defaultState = (now) => ({ v: 1, serveAt: defaultServeAt(now), dishes: defaultDishes(), done: {}, snooze: {}, sound: true });
+  const defaultState = (now) => ({ v: 1, rev: REV, serveAt: defaultServeAt(now), dishes: defaultDishes(), done: {}, snooze: {}, sound: true });
+
+  /** Bring a saved plan up to date without touching ticks, serving time or other dishes. */
+  const REV = 6;
+  function upgrade(state) {
+    if ((state.rev || 0) >= REV) return state;
+    const latest = defaultDishes();
+    state.dishes = state.dishes.filter((d) => d.id !== 'pigs');
+    const old = state.dishes.find((d) => d.id === 'stuffing');
+    if (old) Object.assign(old, latest.find((d) => d.id === 'stuffing'), { on: old.on });
+    for (const d of latest) if (!state.dishes.some((x) => x.id === d.id)) state.dishes.splice(-1, 0, d);
+    state.rev = REV;
+    return state;
+  }
 
   /** Work out when every step is due. Returns a time-sorted list. */
   function plan(state) {
@@ -155,7 +172,7 @@
     return h ? h + ':' + p(Math.floor(t / 60) % 60) + ':' + p(t % 60) : p(Math.floor(t / 60)) + ':' + p(t % 60);
   }
 
-  const api = { MIN, uid, turkeyMinutes, turkeySteps, hamSteps, defaultState, defaultServeAt, plan, cooking, lateness, clockNear, duration };
+  const api = { MIN, uid, turkeyMinutes, turkeySteps, hamSteps, defaultState, defaultServeAt, upgrade, plan, cooking, lateness, clockNear, duration };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Schedule = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -55,6 +55,21 @@ test('snoozing the last step is reported and resolved by moving dinner', () => {
   assert.equal(S.lateness(s, S.plan(s), serve - 864e5), null);
 });
 test('clock edits pick the nearest day', () => assert.equal(S.clockNear('23:50', new Date(2026, 11, 25, 0, 10).getTime()), new Date(2026, 11, 24, 23, 50).getTime()));
+test('a saved plan gains the new dishes and keeps your changes', () => {
+  const s = fresh();
+  delete s.rev;
+  s.dishes = s.dishes.filter((d) => !['plainstuffing', 'croquettes'].includes(d.id));
+  s.dishes.splice(-1, 0, { id: 'pigs', name: 'Pigs', on: true, steps: [] }, { id: 'mine', name: 'Mine', on: true, custom: true, steps: [] });
+  s.dishes.find((d) => d.id === 'mash').on = false;
+  s.done['t-fridge'] = 5;
+  S.upgrade(s);
+  const ids = s.dishes.map((d) => d.id);
+  assert.ok(ids.includes('plainstuffing') && ids.includes('croquettes') && ids.includes('mine') && !ids.includes('pigs'));
+  assert.equal(ids.at(-1), 'serve');
+  assert.equal(s.dishes.find((d) => d.id === 'mash').on, false);
+  assert.equal(s.done['t-fridge'], 5);
+  assert.equal(at(s, 's-in').label, 'Sausage meat stuffing balls in');
+});
 test('step ids are unique', () => { const ids = S.plan(fresh()).map((i) => i.id); assert.equal(new Set(ids).size, ids.length); });
 test('cache version matches index.html', () => {
   const r = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
